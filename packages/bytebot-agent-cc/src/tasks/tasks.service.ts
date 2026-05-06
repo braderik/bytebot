@@ -276,6 +276,29 @@ export class TasksService {
     });
 
     this.tasksGateway.emitNewMessage(taskId, message);
+
+    // If the task is in a terminal or waiting state, set it back to PENDING
+    // so the scheduler will pick it up and process the new message
+    if (
+      task.status === TaskStatus.COMPLETED ||
+      task.status === TaskStatus.NEEDS_HELP ||
+      task.status === TaskStatus.NEEDS_REVIEW ||
+      task.status === TaskStatus.FAILED
+    ) {
+      this.logger.log(
+        `Task ${taskId} was in ${task.status} state, setting to PENDING to process new message`,
+      );
+      const updatedTask = await this.prisma.task.update({
+        where: { id: taskId },
+        data: {
+          status: TaskStatus.PENDING,
+          control: Role.ASSISTANT,
+        },
+      });
+      this.tasksGateway.emitTaskUpdate(taskId, updatedTask);
+      return updatedTask;
+    }
+
     return task;
   }
 
