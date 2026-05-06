@@ -279,12 +279,14 @@ export class TasksService {
 
     // If the task is in a terminal or waiting state, set it back to PENDING
     // so the scheduler will pick it up and process the new message
-    if (
-      task.status === TaskStatus.COMPLETED ||
-      task.status === TaskStatus.NEEDS_HELP ||
-      task.status === TaskStatus.NEEDS_REVIEW ||
-      task.status === TaskStatus.FAILED
-    ) {
+    const terminalStatuses = [
+      TaskStatus.COMPLETED,
+      TaskStatus.NEEDS_HELP,
+      TaskStatus.NEEDS_REVIEW,
+      TaskStatus.FAILED,
+      TaskStatus.CANCELLED,
+    ];
+    if (terminalStatuses.includes(task.status)) {
       this.logger.log(
         `Task ${taskId} was in ${task.status} state, setting to PENDING to process new message`,
       );
